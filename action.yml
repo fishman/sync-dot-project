@@ -1,12 +1,6 @@
 name: sync-dot-project
 author: Reza Jelveh
-description: >-
-  Pull a CNCF project's dot-project files (OWNERS, CONTRIBUTING.md, LICENSE,
-  CODE_OF_CONDUCT, SECURITY) from a source repo and propose them to this repo
-  as a reviewed pull request. Reads a sync-dot-project.yml config (source
-  org/repo@branch + files list). Dry-run by default - logs the proposed diff
-  without opening a PR. Runs in each target repo with the repo-scoped default
-  GITHUB_TOKEN; no org-wide secret is used.
+description: Sync OWNERS, CONTRIBUTING, LICENSE, CODE_OF_CONDUCT and SECURITY from a CNCF dot-project repo via reviewed PRs
 branding:
   icon: refresh-cw
   color: blue
