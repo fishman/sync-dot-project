@@ -1,4 +1,5 @@
 name: sync-dot-project
+author: Reza Jelveh
 description: >-
   Pull a CNCF project's dot-project files (OWNERS, CONTRIBUTING.md, LICENSE,
   CODE_OF_CONDUCT, SECURITY) from a source repo and propose them to this repo
@@ -6,6 +7,9 @@ description: >-
   org/repo@branch + files list). Dry-run by default - logs the proposed diff
   without opening a PR. Runs in each target repo with the repo-scoped default
   GITHUB_TOKEN; no org-wide secret is used.
+branding:
+  icon: refresh-cw
+  color: blue
 inputs:
   config:
     description: Path to the sync-dot-project.yml config (source + files list)
@@ -33,7 +37,7 @@ runs:
   using: composite
   steps:
     - uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
       with:
         python-version: '3.12'
     - name: Generate dot-project files

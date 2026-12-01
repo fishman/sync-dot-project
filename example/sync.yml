@@ -17,7 +17,7 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - uses: your-org/sync-dot-project@v1
+      - uses: fishman/sync-dot-project@v1
         with:
           config: sync-dot-project.yml
           # set dry-run: false once you've reviewed a dry-run log

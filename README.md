@@ -57,7 +57,7 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - uses: your-org/sync-dot-project@v1
+      - uses: fishman/sync-dot-project@v1
         with:
           config: sync-dot-project.yml
 ```
