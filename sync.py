@@ -24,19 +24,20 @@ from pathlib import Path
 SKIP_TEAMS = {"project-maintainers"}
 
 
-def gh_api(url):
-    return subprocess.run(
-        ["gh", "api", url, "--jq", ".content"],
-        capture_output=True, text=True, check=True,
-    ).stdout.strip()
-
-
 def gh_content(org, repo, branch, path):
-    try:
-        b64 = gh_api(f"repos/{org}/{repo}/contents/{path}?ref={branch}")
-        return base64.b64decode(b64).decode()
-    except subprocess.CalledProcessError:
+    """Return the file's text, None if the source has no such file. Any other
+    error (auth, rate limit, bad branch) fails the run instead of silently
+    syncing nothing."""
+    r = subprocess.run(
+        ["gh", "api", f"repos/{org}/{repo}/contents/{path}?ref={branch}",
+         "--jq", ".content"],
+        capture_output=True, text=True,
+    )
+    if r.returncode == 0:
+        return base64.b64decode(r.stdout.strip()).decode()
+    if "HTTP 404" in r.stderr:
         return None
+    sys.exit(f"fetching {path} from {org}/{repo}@{branch} failed: {r.stderr.strip()}")
 
 
 def parse_source(source):
@@ -96,10 +97,11 @@ def render(text, org, repo, placeholder):
 
 def generate(config, src_org, src_repo, branch, this_org, this_repo,
              placeholder, fetch, cur_owners):
-    """Return (ops, skipped): ops is a list of (path, content) to write, skipped
-    lists OWNERS paths left alone because the current file is complex."""
+    """Return (ops, skipped, missing): ops is a list of (path, content) to
+    write, skipped lists OWNERS paths left alone because the current file is
+    complex, missing lists files the source does not have."""
     files = config.get("files", [])
-    ops, skipped = [], []
+    ops, skipped, missing = [], [], []
 
     local = {}
     if "OWNERS" in files:
@@ -121,13 +123,17 @@ def generate(config, src_org, src_repo, branch, this_org, this_repo,
                 ops.append((path, content))
         elif path == "CONTRIBUTING.md":
             tmpl = fetch(src_org, src_repo, branch, "CONTRIBUTING.md")
-            if tmpl is not None:
+            if tmpl is None:
+                missing.append(path)
+            else:
                 ops.append((path, render(tmpl, this_org, this_repo, placeholder)))
         else:
             content = fetch(src_org, src_repo, branch, path)
-            if content is not None:
+            if content is None:
+                missing.append(path)
+            else:
                 ops.append((path, content))
-    return ops, skipped
+    return ops, skipped, missing
 
 
 def main():
@@ -149,12 +155,14 @@ def main():
     if Path("OWNERS").exists():
         cur_owners = Path("OWNERS").read_text()
 
-    ops, skipped = generate(config, src_org, src_repo, branch,
+    ops, skipped, missing = generate(config, src_org, src_repo, branch,
                             this_org, this_repo, args.placeholder,
                             gh_content, cur_owners)
 
     for _ in skipped:
         print("OWNERS: complex (filters/aliases/wildcards) - skipping, not touching")
+    for path in missing:
+        print(f"{path}: not in {src_org}/{src_repo}@{branch} - skipping")
     for path, content in ops:
         target = Path(path)
         if target.exists() and target.read_text() == content:

@@ -79,8 +79,8 @@ The `source` is `org/repo@branch`. The branch matters: it is how you point the
 action at a specific revision (including test branches) rather than always the
 live default.
 
-The action is **dry-run by default**: it writes the generated files and lets
-`create-pull-request` report the diff without opening a PR. Set `dry-run: false`
+The action is **dry-run by default**: it writes the generated files, prints the
+diff in the job log, and skips the pull request step. Set `dry-run: false`
 once you have reviewed a dry-run log.
 
 ## Inputs

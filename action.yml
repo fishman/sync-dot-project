@@ -38,16 +38,25 @@ runs:
         python-version: '3.12'
     - name: Generate dot-project files
       shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
       run: |
         pip install pyyaml
         python3 "${{ github.action_path }}/sync.py" \
           --config "${{ inputs.config }}" \
           --placeholder "${{ inputs.placeholder }}"
+    - name: Show proposed changes (dry run)
+      if: inputs.dry-run == 'true'
+      shell: bash
+      run: |
+        git add --intent-to-add .
+        git diff --stat
+        git diff
     - name: Propose pull request
+      if: inputs.dry-run != 'true'
       uses: peter-evans/create-pull-request@b99c9ae23bcf83f0f5aa571c2f0093de8aa85036
       with:
         branch: ${{ inputs.pr-branch }}
         title: ${{ inputs.title }}
         commit-message: ${{ inputs.commit-message }}
         delete-branch: true
-        dry-run: ${{ inputs.dry-run }}

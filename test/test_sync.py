@@ -131,6 +131,39 @@ def main():
             assert (work / "OWNERS").read_text() == (FIX / s["target"] / "OWNERS").read_text()
         shutil.rmtree(work, ignore_errors=True)
 
+    # A file the source lacks is reported, not silently dropped.
+    ops, skipped, missing = m.generate(
+        {"files": ["LICENSE", "SECURITY.md"]}, "o", "src", "main", "o", "r", "",
+        lambda org, repo, branch, path: "x" if path == "LICENSE" else None, None)
+    assert [p for p, _ in ops] == ["LICENSE"] and missing == ["SECURITY.md"]
+
+    # gh_content: 404 means "not in source"; any other error fails the run.
+    class R:
+        def __init__(self, rc, out="", err=""):
+            self.returncode, self.stdout, self.stderr = rc, out, err
+    old_run = m.subprocess.run
+    try:
+        m.subprocess.run = lambda *a, **k: R(0, "aGk=")
+        assert m.gh_content("o", "r", "main", "f") == "hi"
+        m.subprocess.run = lambda *a, **k: R(1, err="gh: Not Found (HTTP 404)")
+        assert m.gh_content("o", "r", "main", "f") is None
+        m.subprocess.run = lambda *a, **k: R(4, err="gh: To use GitHub CLI in a GitHub Actions workflow, set the GH_TOKEN environment variable.")
+        try:
+            m.gh_content("o", "r", "main", "f")
+            raise AssertionError("auth failure must fail the run")
+        except SystemExit as e:
+            assert "GH_TOKEN" in str(e)
+    finally:
+        m.subprocess.run = old_run
+
+    # action.yml: gh gets a token, and dry-run never reaches create-pull-request.
+    action = yaml.safe_load((Path(__file__).parent.parent / "action.yml").read_text())
+    steps = {st.get("name"): st for st in action["runs"]["steps"]}
+    assert steps["Generate dot-project files"]["env"]["GH_TOKEN"] == "${{ github.token }}"
+    assert steps["Propose pull request"]["if"] == "inputs.dry-run != 'true'"
+    assert "dry-run" not in steps["Propose pull request"]["with"]
+    assert steps["Show proposed changes (dry run)"]["if"] == "inputs.dry-run == 'true'"
+
     print("\nALL CHECKS PASSED")
 
 
